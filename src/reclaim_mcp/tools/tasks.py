@@ -466,6 +466,60 @@ async def prioritize_task(task_id: int) -> dict:
         raise ToolError(f"Error prioritizing task {validated.task_id}: {e}")
 
 
+async def pin_task(task_id: int) -> dict:
+    """Add a task to the Up Next queue (pin for immediate scheduling).
+
+    Args:
+        task_id: The task ID to pin
+
+    Returns:
+        Planner action result with updated task state.
+    """
+    try:
+        validated = TaskId(task_id=task_id)
+    except ValidationError as e:
+        raise ToolError(format_validation_errors(e))
+
+    try:
+        client = _get_client()
+        result = await client.post(f"/api/planner/pin/task/{validated.task_id}", {})
+        invalidate_cache("list_tasks")
+        return result
+    except NotFoundError:
+        raise ToolError(f"Task {validated.task_id} not found")
+    except RateLimitError as e:
+        raise ToolError(str(e))
+    except ReclaimError as e:
+        raise ToolError(f"Error pinning task {validated.task_id}: {e}")
+
+
+async def unpin_task(task_id: int) -> dict:
+    """Remove a task from the Up Next queue.
+
+    Args:
+        task_id: The task ID to unpin
+
+    Returns:
+        Planner action result with updated task state.
+    """
+    try:
+        validated = TaskId(task_id=task_id)
+    except ValidationError as e:
+        raise ToolError(format_validation_errors(e))
+
+    try:
+        client = _get_client()
+        result = await client.post(f"/api/planner/unpin/task/{validated.task_id}", {})
+        invalidate_cache("list_tasks")
+        return result
+    except NotFoundError:
+        raise ToolError(f"Task {validated.task_id} not found")
+    except RateLimitError as e:
+        raise ToolError(str(e))
+    except ReclaimError as e:
+        raise ToolError(f"Error unpinning task {validated.task_id}: {e}")
+
+
 async def restart_task(task_id: int) -> dict:
     """Restart a completed/archived task (returns it to active scheduling).
 

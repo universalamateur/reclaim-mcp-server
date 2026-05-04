@@ -2,8 +2,8 @@
 
 Profiles allow users to limit which tools are exposed based on their needs:
 - minimal: Core tasks + habits basics + context (22 tools)
-- standard: Core productivity without niche tools (39 tools)
-- full: All tools (49 tools, default)
+- standard: Core productivity without niche tools (41 tools)
+- full: All tools (51 tools, default)
 """
 
 from typing import Literal
@@ -43,15 +43,17 @@ MINIMAL_TOOLS: set[str] = {
     "get_user_analytics",
 }
 
-# Standard profile: Adds workflow tools (39 tools)
+# Standard profile: Adds workflow tools (41 tools)
 STANDARD_TOOLS: set[str] = MINIMAL_TOOLS | {
     # Scheduling (1)
     "get_working_hours",
-    # Tasks workflow (5)
+    # Tasks workflow (7)
     "add_time_to_task",
     "start_task",
     "stop_task",
     "prioritize_task",
+    "pin_task",
+    "unpin_task",
     "restart_task",
     # Tasks flow control (4)
     "snooze_task",
@@ -70,7 +72,7 @@ STANDARD_TOOLS: set[str] = MINIMAL_TOOLS | {
     "get_focus_insights",
 }
 
-# Full profile: All tools (49 tools)
+# Full profile: All tools (51 tools)
 FULL_TOOLS: set[str] = STANDARD_TOOLS | {
     # Scheduling (1)
     "find_available_times",

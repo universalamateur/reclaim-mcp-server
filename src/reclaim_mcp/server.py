@@ -292,6 +292,34 @@ async def prioritize_task(ctx: Context, task_id: int) -> dict:
 
 
 @tool
+async def pin_task(ctx: Context, task_id: int) -> dict:
+    """Add a task to the Up Next queue (schedules it as soon as possible).
+
+    Args:
+        task_id: The task ID to add to Up Next
+
+    Returns:
+        Planner action result with updated task state
+    """
+    await ctx.info(f"Pinning task to Up Next: id={task_id}")
+    return await tasks.pin_task(task_id=task_id)
+
+
+@tool
+async def unpin_task(ctx: Context, task_id: int) -> dict:
+    """Remove a task from the Up Next queue.
+
+    Args:
+        task_id: The task ID to remove from Up Next
+
+    Returns:
+        Planner action result with updated task state
+    """
+    await ctx.info(f"Unpinning task from Up Next: id={task_id}")
+    return await tasks.unpin_task(task_id=task_id)
+
+
+@tool
 async def restart_task(ctx: Context, task_id: int) -> dict:
     """Restart a completed/archived task (returns it to active scheduling).
 
