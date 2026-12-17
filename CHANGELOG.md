@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Up Next Queue Tools** (2 new tools):
+  - `pin_task` — Add a task to the Up Next queue (`POST /api/planner/pin/task/{id}`)
+  - `unpin_task` — Remove a task from the Up Next queue (`POST /api/planner/unpin/task/{id}`)
+
+### Changed
+
+- `pin_task` and `unpin_task` added to **standard** profile (alongside other task workflow actions)
+
+**Total tools: 51** (minimal: 22, standard: 41, full: 51)
+
 ## [0.11.0] - 2026-02-22
 
 ### Added

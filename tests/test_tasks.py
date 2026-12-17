@@ -514,3 +514,59 @@ class TestPlanWork:
 
         with pytest.raises(ToolError):
             await tasks.plan_work(task_id=12345, date_time="not-a-date", duration_minutes=60)
+
+
+class TestPinTask:
+    """Tests for pin_task function (Up Next queue)."""
+
+    @pytest.mark.asyncio
+    async def test_pin_task(self, mock_client: MagicMock) -> None:
+        """Test pin_task calls the pin planner endpoint."""
+        mock_client.post.return_value = {"status": "OK"}
+
+        with patch.object(tasks, "_get_client", return_value=mock_client):
+            result = await tasks.pin_task(task_id=12345)
+
+        assert result == {"status": "OK"}
+        mock_client.post.assert_called_once_with("/api/planner/pin/task/12345", {})
+
+    @pytest.mark.asyncio
+    async def test_pin_task_not_found(self, mock_client: MagicMock) -> None:
+        """Test pin_task converts NotFoundError to ToolError."""
+        from fastmcp.exceptions import ToolError
+
+        from reclaim_mcp.exceptions import NotFoundError
+
+        mock_client.post.side_effect = NotFoundError("not found")
+
+        with patch.object(tasks, "_get_client", return_value=mock_client):
+            with pytest.raises(ToolError, match="Task 12345 not found"):
+                await tasks.pin_task(task_id=12345)
+
+
+class TestUnpinTask:
+    """Tests for unpin_task function (Up Next queue)."""
+
+    @pytest.mark.asyncio
+    async def test_unpin_task(self, mock_client: MagicMock) -> None:
+        """Test unpin_task calls the unpin planner endpoint."""
+        mock_client.post.return_value = {"status": "OK"}
+
+        with patch.object(tasks, "_get_client", return_value=mock_client):
+            result = await tasks.unpin_task(task_id=12345)
+
+        assert result == {"status": "OK"}
+        mock_client.post.assert_called_once_with("/api/planner/unpin/task/12345", {})
+
+    @pytest.mark.asyncio
+    async def test_unpin_task_not_found(self, mock_client: MagicMock) -> None:
+        """Test unpin_task converts NotFoundError to ToolError."""
+        from fastmcp.exceptions import ToolError
+
+        from reclaim_mcp.exceptions import NotFoundError
+
+        mock_client.post.side_effect = NotFoundError("not found")
+
+        with patch.object(tasks, "_get_client", return_value=mock_client):
+            with pytest.raises(ToolError, match="Task 12345 not found"):
+                await tasks.unpin_task(task_id=12345)

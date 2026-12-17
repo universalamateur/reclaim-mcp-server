@@ -22,12 +22,12 @@ class TestProfileDefinitions:
         assert len(MINIMAL_TOOLS) == 22
 
     def test_standard_tools_count(self) -> None:
-        """Test standard profile has 39 tools."""
-        assert len(STANDARD_TOOLS) == 39
+        """Test standard profile has 41 tools."""
+        assert len(STANDARD_TOOLS) == 41
 
     def test_full_tools_count(self) -> None:
-        """Test full profile has 49 tools."""
-        assert len(FULL_TOOLS) == 49
+        """Test full profile has 51 tools."""
+        assert len(FULL_TOOLS) == 51
 
     def test_minimal_is_subset_of_standard(self) -> None:
         """Test minimal tools are all in standard."""
@@ -59,6 +59,8 @@ class TestProfileDefinitions:
             "start_task",
             "stop_task",
             "prioritize_task",
+            "pin_task",
+            "unpin_task",
             "enable_habit",
             "disable_habit",
         }
@@ -157,8 +159,8 @@ class TestGetProfileInfo:
         info = get_profile_info()
         assert info == {
             "minimal": 22,
-            "standard": 39,
-            "full": 49,
+            "standard": 41,
+            "full": 51,
         }
 
 
@@ -184,4 +186,4 @@ class TestServerToolDecorator:
             # Re-check that get_enabled_tools with default returns full
             from reclaim_mcp.profiles import get_enabled_tools
 
-            assert len(get_enabled_tools()) == 49
+            assert len(get_enabled_tools()) == 51

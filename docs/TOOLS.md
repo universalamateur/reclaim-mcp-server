@@ -1,6 +1,6 @@
 # Tool Reference
 
-Complete reference for all 40 tools available in the Reclaim MCP Server.
+Reference for common tools in the Reclaim MCP Server.
 
 ## Tool Profiles
 
@@ -8,13 +8,13 @@ Control which tools are exposed using `RECLAIM_TOOL_PROFILE`:
 
 | Profile | Tools | Description |
 |---------|-------|-------------|
-| `minimal` | 20 | Core tasks + habits basics |
-| `standard` | 32 | Core productivity (no niche tools) |
-| `full` | 40 | All tools (default) |
+| `minimal` | 22 | Core tasks + habits basics |
+| `standard` | 41 | Core productivity (no niche tools) |
+| `full` | 51 | All tools (default) |
 
 ---
 
-## Tasks (12 tools)
+## Tasks (14 tools)
 
 | Tool | Profile | Description |
 |------|---------|-------------|
@@ -29,6 +29,8 @@ Control which tools are exposed using `RECLAIM_TOOL_PROFILE`:
 | `start_task` | standard | Start working on task (timer) |
 | `stop_task` | standard | Stop working on task |
 | `prioritize_task` | standard | Elevate task priority |
+| `pin_task` | standard | Add a task to the Up Next queue |
+| `unpin_task` | standard | Remove a task from the Up Next queue |
 | `restart_task` | standard | Restart a completed task |
 
 ---
@@ -102,7 +104,7 @@ Control which tools are exposed using `RECLAIM_TOOL_PROFILE`:
 
 ## Profile Details
 
-### Minimal Profile (20 tools)
+### Minimal Profile (22 tools)
 
 Core task and habit management for basic productivity:
 
@@ -112,19 +114,19 @@ Core task and habit management for basic productivity:
 - **Analytics**: get_user_analytics
 - **System**: health_check, verify_connection
 
-### Standard Profile (32 tools)
+### Standard Profile (41 tools)
 
 Adds workflow and focus management:
 
 - Everything in minimal, plus:
-- **Task workflow**: add_time, start, stop, prioritize, restart
+- **Task workflow**: add_time, start, stop, prioritize, pin, unpin, restart
 - **Habit workflow**: enable, disable
 - **Focus**: settings, lock, unlock, reschedule
 - **Analytics**: focus_insights
 
-### Full Profile (40 tools)
+### Full Profile (51 tools)
 
-All available tools:
+The broadest set of tools:
 
 - Everything in standard, plus:
 - **Event management**: set_rsvp, move
