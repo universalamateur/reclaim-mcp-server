@@ -1,6 +1,6 @@
 # Tool Reference
 
-Complete reference for all 42 tools available in the Reclaim MCP Server.
+Reference for common tools in the Reclaim MCP Server.
 
 ## Tool Profiles
 
@@ -8,9 +8,9 @@ Control which tools are exposed using `RECLAIM_TOOL_PROFILE`:
 
 | Profile | Tools | Description |
 |---------|-------|-------------|
-| `minimal` | 20 | Core tasks + habits basics |
-| `standard` | 34 | Core productivity (no niche tools) |
-| `full` | 42 | All tools (default) |
+| `minimal` | 22 | Core tasks + habits basics |
+| `standard` | 41 | Core productivity (no niche tools) |
+| `full` | 51 | All tools (default) |
 
 ---
 
@@ -104,7 +104,7 @@ Control which tools are exposed using `RECLAIM_TOOL_PROFILE`:
 
 ## Profile Details
 
-### Minimal Profile (20 tools)
+### Minimal Profile (22 tools)
 
 Core task and habit management for basic productivity:
 
@@ -114,7 +114,7 @@ Core task and habit management for basic productivity:
 - **Analytics**: get_user_analytics
 - **System**: health_check, verify_connection
 
-### Standard Profile (34 tools)
+### Standard Profile (41 tools)
 
 Adds workflow and focus management:
 
@@ -124,9 +124,9 @@ Adds workflow and focus management:
 - **Focus**: settings, lock, unlock, reschedule
 - **Analytics**: focus_insights
 
-### Full Profile (42 tools)
+### Full Profile (51 tools)
 
-All available tools:
+The broadest set of tools:
 
 - Everything in standard, plus:
 - **Event management**: set_rsvp, move

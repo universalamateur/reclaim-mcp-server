@@ -213,7 +213,8 @@ publish-testpypi:
     name: release-test
     url: https://test.pypi.org/project/reclaim-mcp-server/
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # Fork MRs can run checks in the parent project without publishing packages.
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_MERGE_REQUEST_PROJECT_ID
       allow_failure: true
 
 # Publish to Production PyPI
