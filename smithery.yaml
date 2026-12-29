@@ -13,7 +13,7 @@ startCommand:
         description: "Reclaim.ai API key from https://app.reclaim.ai/settings/developer"
       RECLAIM_TOOL_PROFILE:
         type: string
-        description: "Tool profile to use: minimal (20 tools), standard (32 tools), or full (40 tools, default)"
+        description: "Tool profile to use: minimal, standard, or full (default)"
         enum:
           - minimal
           - standard

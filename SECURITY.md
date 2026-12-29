@@ -1,32 +1,17 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Reporting a vulnerability
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.5.x   | :white_check_mark: |
-| < 0.5   | :x:                |
+Email [Falko Sieverding](mailto:falko@universalamateur.net) privately with the affected version, impact and steps to reproduce using a synthetic calendar. Keep security reports out of public issues. Remove API keys, authorization headers, attendee addresses, meeting links and calendar details from logs and screenshots.
 
-## Reporting a Vulnerability
+Use the [latest stable PyPI release](https://pypi.org/project/reclaim-mcp-server/) as the reference when reporting a problem. If you built from source, include the commit ID.
 
-If you discover a security vulnerability in this project, please report it responsibly:
+## Handling calendar access
 
-1. **Do not** open a public issue
-2. Email the maintainer directly or use GitLab's confidential issue feature
-3. Include:
-   - Description of the vulnerability
-   - Steps to reproduce
-   - Potential impact
-   - Any suggested fixes (optional)
-
-## Security Considerations
-
-This MCP server handles API credentials for Reclaim.ai. Please ensure:
-
-- Never commit your `.env` file or API keys
-- Use environment variables for all secrets
-- Review the `.gitignore` to ensure sensitive files are excluded
-- Rotate your API key if you suspect it has been exposed
+- Store the API key in the client's secret store or inject it into the server process at launch. Keep credentials out of version control.
+- Limit the tools available to the assistant. Even the minimal profile can change or delete data. Require confirmation in the client before making changes.
+- Treat event descriptions and task text as untrusted input. Review which calendar data the client sends to its model provider.
+- Revoke and replace an exposed key before sharing a redacted report.
 
 ## Response Timeline
 

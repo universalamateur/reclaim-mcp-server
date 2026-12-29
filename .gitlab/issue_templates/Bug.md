@@ -1,3 +1,5 @@
+Use synthetic examples. Remove API keys, authorization headers, personal details, calendar contents and meeting links. Report security issues privately as described in [SECURITY.md](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/blob/main/SECURITY.md).
+
 ## Summary
 
 (Summarize the bug encountered concisely)
