@@ -6,26 +6,32 @@
     "url": "https://github.com/universalamateur/reclaim-mcp-server",
     "source": "github"
   },
-  "version": "0.9.1",
+  "version": "0.11.0",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "reclaim-mcp-server",
-      "version": "0.9.1",
+      "version": "0.11.0",
       "transport": {
         "type": "stdio"
       },
-      "environment_variables": [
+      "environmentVariables": [
         {
           "name": "RECLAIM_API_KEY",
-          "description": "Reclaim.ai API key from https://app.reclaim.ai/settings/developer",
-          "required": true
+          "description": "Reclaim API key from https://app.reclaim.ai/settings/developer",
+          "isRequired": true,
+          "isSecret": true
         },
         {
           "name": "RECLAIM_TOOL_PROFILE",
-          "description": "Tool profile: minimal (20), standard (32), or full (40 tools)",
-          "required": false,
-          "default": "full"
+          "description": "Tool profile to register at startup",
+          "choices": [
+            "minimal",
+            "standard",
+            "full"
+          ],
+          "default": "full",
+          "isRequired": false
         }
       ]
     }

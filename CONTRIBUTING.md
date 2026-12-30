@@ -10,14 +10,16 @@ Please be respectful and constructive in all interactions. We aim to maintain a 
 
 ### Reporting Bugs
 
-Found a bug? Please [open an issue](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/issues/new?issuable_template=Bug) using our bug template. Include:
+Check [GitLab Work items](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/work_items) first. Sign in to [report a bug](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/issues/new?issuable_template=Bug). For private reports follow [the security policy](SECURITY.md).
+
+Use synthetic calendar data. Remove credentials, authorization headers, attendee addresses and meeting URLs. Include the following details.
 - Steps to reproduce
 - Expected vs actual behavior
 - Your environment (Python version, OS)
 
 ### Suggesting Features
 
-Have an idea? [Open a feature request](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/issues/new?issuable_template=Feature) with:
+Sign in to [suggest a feature](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/issues/new?issuable_template=Feature). Include the following details.
 - Clear description of the feature
 - Use case / motivation
 - Any implementation ideas
@@ -130,4 +132,4 @@ Releases are managed through GitLab CI/CD with multi-registry publishing:
 | GitLab Container Registry | Docker images | `$CI_REGISTRY_*` |
 | DockerHub | Public Docker images | Access token |
 
-All publish jobs are now **fully automated** on tag push (v0.9.0+). Protected tags ensure only maintainers can trigger releases.
+Production publishing runs on release tags. TestPyPI is a separate manual action for same-project merge requests. Publishing to the MCP Registry requires separate approval.

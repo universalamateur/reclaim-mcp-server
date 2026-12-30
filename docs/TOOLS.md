@@ -1,6 +1,8 @@
 # Tool Reference
 
-Reference for common tools in the Reclaim MCP Server.
+Each row shows the smallest profile that exposes that tool. `standard` includes `minimal`, and `full` includes both. All three profiles can modify calendar data.
+
+The table covers this source tree. The [0.11.0 package](https://pypi.org/project/reclaim-mcp-server/0.11.0/) has 22 minimal, 39 standard and 49 full tools. Only the two Up Next actions below require a development checkout.
 
 ## Tool Profiles
 
@@ -14,7 +16,7 @@ Control which tools are exposed using `RECLAIM_TOOL_PROFILE`:
 
 ---
 
-## Tasks (14 tools)
+## Tasks (19 tools)
 
 | Tool | Profile | Description |
 |------|---------|-------------|
@@ -29,9 +31,25 @@ Control which tools are exposed using `RECLAIM_TOOL_PROFILE`:
 | `start_task` | standard | Start working on task (timer) |
 | `stop_task` | standard | Stop working on task |
 | `prioritize_task` | standard | Elevate task priority |
-| `pin_task` | standard | Add a task to the Up Next queue |
-| `unpin_task` | standard | Remove a task from the Up Next queue |
+| `pin_task` | standard | Add a task to the Up Next queue (unreleased) |
+| `unpin_task` | standard | Remove a task from the Up Next queue (unreleased) |
 | `restart_task` | standard | Restart a completed task |
+| `snooze_task` | standard | Defer scheduling for a preset duration |
+| `clear_task_snooze` | standard | Make a snoozed task eligible for scheduling again |
+| `unarchive_task` | standard | Return an archived task to active scheduling |
+| `extend_task_duration` | standard | Increase planned time without logging work |
+| `plan_work` | full | Schedule a work block for a task at a specific time |
+
+---
+
+## Schedule and availability (4 tools)
+
+| Tool | Profile | Description |
+|------|---------|-------------|
+| `get_current_moment` | minimal | Check what is happening now |
+| `get_next_moment` | minimal | Find the next scheduled activity |
+| `get_working_hours` | standard | Read working hours and availability schemes |
+| `find_available_times` | full | Suggest meeting slots for the requested attendees and duration |
 
 ---
 
@@ -52,7 +70,7 @@ Control which tools are exposed using `RECLAIM_TOOL_PROFILE`:
 | Tool | Profile | Description |
 |------|---------|-------------|
 | `list_habits` | minimal | List all smart habits |
-| `get_habit` | minimal | Get a single habit by lineage ID |
+| `get_habit` | full | Get a single habit by lineage ID |
 | `create_habit` | minimal | Create new smart habit for auto-scheduling |
 | `update_habit` | minimal | Update habit properties |
 | `delete_habit` | minimal | Delete a habit |
@@ -85,7 +103,7 @@ Control which tools are exposed using `RECLAIM_TOOL_PROFILE`:
 
 | Tool | Profile | Description |
 |------|---------|-------------|
-| `get_focus_settings` | standard | Get current focus time settings |
+| `get_focus_settings` | minimal | Get current focus time settings |
 | `update_focus_settings` | standard | Update focus duration and defense level |
 | `lock_focus_block` | standard | Lock focus block to prevent rescheduling |
 | `unlock_focus_block` | standard | Unlock focus block |
@@ -99,35 +117,3 @@ Control which tools are exposed using `RECLAIM_TOOL_PROFILE`:
 |------|---------|-------------|
 | `health_check` | minimal | Server health check with version info |
 | `verify_connection` | minimal | Verify API connection by fetching current user |
-
----
-
-## Profile Details
-
-### Minimal Profile (22 tools)
-
-Core task and habit management for basic productivity:
-
-- **Tasks**: list, list_completed, get, create, update, delete, complete
-- **Habits**: list, get, create, update, delete, mark_done, skip
-- **Events**: list, list_personal, get
-- **Analytics**: get_user_analytics
-- **System**: health_check, verify_connection
-
-### Standard Profile (41 tools)
-
-Adds workflow and focus management:
-
-- Everything in minimal, plus:
-- **Task workflow**: add_time, start, stop, prioritize, pin, unpin, restart
-- **Habit workflow**: enable, disable
-- **Focus**: settings, lock, unlock, reschedule
-- **Analytics**: focus_insights
-
-### Full Profile (51 tools)
-
-The broadest set of tools:
-
-- Everything in standard, plus:
-- **Event management**: set_rsvp, move
-- **Habit advanced**: lock/unlock instances, start/stop sessions, convert_event_to_habit

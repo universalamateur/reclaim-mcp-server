@@ -15,114 +15,54 @@ Releases are published to multiple registries via GitLab CI/CD:
 | **DockerHub** | https://hub.docker.com/r/universalamateur/reclaim-mcp-server | Access token |
 | **GitHub** (mirror) | https://github.com/universalamateur/reclaim-mcp-server | GitLab Push Mirroring |
 
-## Pipeline Architecture
+## Validate without publishing
 
-```
-lint → test → security → build → publish → release
+Merge requests run quality checks and build both distributions. The TestPyPI job is optional, manual and available only for same-project merge requests. Leave it untouched during review. A TestPyPI upload is a publication.
 
-                    build-package ─────────────────────────────────┐
-                          │                                        │
-                    build-docker                                   │
-                          │                                        │
-    ┌─────────────────────┼─────────────────────────┐              │
-    ↓                     ↓                         ↓              │
-publish-gitlab    publish-testpypi          publish-gitlab    create-release
-  -package          (manual)                 -container            ↑
-                      │                           │                │
-                      ↓                           ↓                │
-                publish-pypi              publish-dockerhub ───────┘
-                 (manual)                   (manual)
-```
-
-**Key Design Decisions:**
-- All publish jobs are **manual** to prevent accidental releases
-- TestPyPI → PyPI flow for pre-release validation
-- OIDC Trusted Publishing (no API token secrets needed for PyPI)
-- GitLab Environments track deployments
-
-## Pre-Release Checklist
-
-Before creating a release:
-
-1. **Update version** in all locations:
-   ```
-   pyproject.toml        → [project] version
-   pyproject.toml        → [tool.poetry] version
-   src/reclaim_mcp/__init__.py → __version__
-   tests/test_server.py  → version assertion
-   ```
-
-2. **Update CHANGELOG.md** with release notes
-
-3. **Run full test suite**:
-   ```bash
-   poetry run pytest
-   poetry run black --check src tests
-   poetry run isort --check-only src tests
-   poetry run flake8 src tests
-   poetry run mypy src
-   ```
-
-4. **Update poetry.lock**:
-   ```bash
-   poetry lock
-   ```
-
-5. **Commit and push to main**:
-   ```bash
-   git add -A
-   git commit -m "chore: prepare release vX.Y.Z"
-   git push origin main
-   ```
-
-## Creating a Release
-
-### Step 1: Create and Push Tag
+Run these commands from the repository root with Python 3.12 and Poetry 2.x.
 
 ```bash
-git tag vX.Y.Z
-git push origin vX.Y.Z
+poetry install
+poetry run pytest
+poetry build --clean
+poetry run python scripts/check_release.py
+poetry run python scripts/check_release.py --links
 ```
 
-This triggers the CI pipeline with all publish jobs available.
+The default check reads local files. It compares both Python version declarations, the runtime version, the MCP manifest, the ownership marker and the packaged sources. The link check downloads the pinned MCP schema and checks the public project URLs without credentials. A registry outage can fail this check. Retry after checking the relevant service.
 
-### Step 2: Trigger Publish Jobs (GitLab UI)
+## Prepare a new Python release
 
-Navigate to **CI/CD → Pipelines** and manually trigger jobs in order:
+1. Choose a new version. Update both version fields in `pyproject.toml`, `src/reclaim_mcp/__init__.py`, the assertion in `tests/test_server.py` and both versions in `server.json`. Run `poetry lock` and review the diff.
+2. Run `tools/list` against the candidate wheel for each profile. Update `RELEASE_COUNTS` in `tests/test_release.py`, the changelog, README examples, profile counts and tool reference. The tag checks reject differences between the documented release and the source profiles. Move only the features being released out of Unreleased. Confirm the PyPI links use absolute URLs.
+3. Review the build on GitLab. Check that the release tag would match the package version and that the version is unused on PyPI. TestPyPI is optional and its version can differ from production.
+4. Obtain explicit release approval before creating a tag. **Pushing a release tag starts production publication automatically.** Use a protected `vX.Y.Z` tag at the reviewed commit. Preserve existing tags and distributions.
 
-1. **`publish-testpypi`** - Validate on TestPyPI first
-   ```bash
-   # Test installation from TestPyPI
-   pip install -i https://test.pypi.org/simple/ reclaim-mcp-server==X.Y.Z
-   ```
+## Verify the tag pipeline
 
-2. **`publish-pypi`** - Production PyPI release
+The build exports `PACKAGE_VERSION` from Poetry. A separate job checks the value GitLab passes to downstream jobs on every merge request. On tags it also checks the tag and all three production package inventories before Python or Docker publication. The pipeline publishes Python distributions and container images. It checks the Python version inside both tagged images, then creates the GitLab release with versioned asset links.
 
-3. **`publish-gitlab-package`** - GitLab Package Registry
-
-4. **`publish-gitlab-container`** - GitLab Container Registry
-
-5. **`publish-dockerhub`** - DockerHub
-
-6. **`create-release`** - GitLab Release with asset links
-
-### Step 3: Verify Release
-
-Check all registries:
+The final job runs the command below with the original build artifacts. A rebuild may have different archive timestamps.
 
 ```bash
-# PyPI
-pip install reclaim-mcp-server==X.Y.Z
-
-# TestPyPI
-pip install -i https://test.pypi.org/simple/ reclaim-mcp-server==X.Y.Z
-
-# DockerHub
-docker pull universalamateur/reclaim-mcp-server:vX.Y.Z
-
-# GitLab Container Registry
-docker pull registry.gitlab.com/universalamateur1/reclaim-mcp-server:vX.Y.Z
+poetry run python scripts/check_release.py --published
 ```
+
+It verifies the versioned PyPI link, both GitLab release URLs and the downloaded bytes against the original distributions and PyPI hashes. If this fails, inspect the existing uploads before retrying. Repair broken links in place. Never replace a published package or move a tag.
+
+## Resume a partial upload
+
+Production uploads have no automatic retries. Keep the original pipeline and build artifacts. Check which job failed and whether the registry has finished processing the files. Retry only the failed upload job with the original artifacts. It checks the registry again, skips identical filenames with matching SHA-256 digests and sends only missing files. An unexpected file, hash conflict or failed lookup stops the job. Inspect the cause before retrying. Never rebuild a missing artifact for the same version.
+
+This recovery covers PyPI, GitLab Python packages and GitLab generic downloads. Check Docker tags and any existing GitLab release separately before retrying those jobs. A failed release creation can leave a release record behind.
+
+## Publish the MCP listing separately
+
+The registry entry points at an existing PyPI distribution. It needs no new Python tag. For a metadata-only correction, verify the published files against their original release tag, including the `mcp-name` ownership marker. Keep changes from the development branch out of the published package.
+
+1. Check the [current listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.universalamateur%2Freclaim-mcp-server/versions/latest) and retain a copy. Review the target PyPI version and the manifest. Confirm that the API key is required and secret and has no saved value.
+2. After separate approval, follow the [official publisher instructions](https://modelcontextprotocol.io/registry/quickstart) for the GitHub namespace in `server.json`. Use the reviewed manifest. No pipeline job publishes this listing.
+3. Run `poetry run python scripts/check_release.py --mcp` to read back the latest version, package and environment declarations. A mismatch is expected before an approved update if the live registry is behind.
 
 ## CI/CD Variables
 
@@ -195,5 +135,5 @@ Trivy container scanning is set to `allow_failure: true`. Critical vulnerabiliti
 
 - **No PyPI tokens stored** - OIDC Trusted Publishing eliminates token management
 - **DockerHub token only** - Single secret to manage
-- **Manual triggers** - All publish jobs require explicit action
+- **Production tags** - Only create a release tag after approval
 - **Protected variables** - Secrets only available on protected branches/tags

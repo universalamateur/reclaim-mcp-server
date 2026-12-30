@@ -1,175 +1,71 @@
-# Reclaim.ai MCP Server _(UNOFFICIAL)_
-
-![Project logo](./logo.png)
-
-[Lead repository on GitLab](https://gitlab.com/universalamateur1/reclaim-mcp-server)
+# Reclaim MCP Server
 
 <!-- mcp-name: io.github.universalamateur/reclaim-mcp-server -->
 
-[![PyPI](https://img.shields.io/pypi/v/reclaim-mcp-server)](https://pypi.org/project/reclaim-mcp-server/) [![Downloads](https://img.shields.io/pypi/dm/reclaim-mcp-server)](https://pypi.org/project/reclaim-mcp-server/) [![Python](https://img.shields.io/pypi/pyversions/reclaim-mcp-server)](https://pypi.org/project/reclaim-mcp-server/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+Ask your assistant what comes after your next focus block, find a slot for a meeting or put a task back on your calendar. This unofficial [Model Context Protocol](https://modelcontextprotocol.io) server connects a local MCP client to [Reclaim.ai](https://reclaim.ai).
 
-> **UNOFFICIAL** – Not affiliated with Reclaim.ai. Uses their public API , use at your own risk.
+[Install from PyPI](https://pypi.org/project/reclaim-mcp-server/) · [Tool reference](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/blob/main/docs/TOOLS.md) · [GitLab source](https://gitlab.com/universalamateur1/reclaim-mcp-server) · [GitHub mirror](https://github.com/universalamateur/reclaim-mcp-server)
 
-Control your [Reclaim.ai](https://reclaim.ai) calendar, tasks, and habits from AI assistants via [MCP](https://modelcontextprotocol.io).
+## What can the assistant change?
 
-## What You Can Do
+The server registers tools when it starts. Set `RECLAIM_TOOL_PROFILE` to choose which tools your client sees. Even `minimal` can delete tasks. Use client approvals for writes and check which calendar details your client sends to its model provider.
 
-```text
-"Create a 2-hour task to review the Q1 budget, due Friday"
-"What's on my calendar tomorrow?"
-"Mark my morning workout habit as done"
-"Show me my productivity stats for last week"
-"Start a focus block for the next 90 minutes"
-```
+| Profile | PyPI 0.11.0 | Development | Example |
+|---------|------------:|------------:|---------|
+| `minimal` | 22 | 22 | Check the next event or create a task |
+| `standard` | 39 | 41 | Read working hours or snooze a task |
+| `full` | 49 | 51 | Find meeting times or move an event |
 
-**40 tools** across tasks, calendar, habits, focus time, and analytics. See [docs/TOOLS.md](docs/TOOLS.md) for complete reference.
+The default is `full`. The two extra development tools, `pin_task` and `unpin_task`, manage the Up Next queue. They are **unreleased**. [Changelog](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/blob/main/CHANGELOG.md)
 
-## Quick Start
+## Try it locally
 
-### 1. Get your API key: <https://app.reclaim.ai/settings/developer>
-
-### 2. Install
+Use Python 3.12 or later and [uv](https://docs.astral.sh/uv/). This check runs without a Reclaim key or calendar access.
 
 ```bash
-pip install reclaim-mcp-server
+uv run --no-project --python 3.12 --with reclaim-mcp-server==0.11.0 python -c "from reclaim_mcp.server import health_check; print(health_check())"
 ```
 
-### 3. Configure Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json`)
+Expect `OK (v0.11.0)`. For a synthetic calendar example from a source checkout, run `poetry install` and then `poetry run pytest -q tests/test_moments.py`. The tests simulate a focus block followed by a team standup and check the two requests against a mock client.
 
-```json
-   {
-     "mcpServers": {
-       "reclaim": {
-         "command": "uvx",
-         "args": ["reclaim-mcp-server"],
-         "env": { "RECLAIM_API_KEY": "your_key_here" }
-       }
-     }
-   }
+## Connect a calendar
+
+```text
+MCP client  ── stdio ──>  FastMCP server  ── HTTPS ──>  Reclaim API
+                          selected tools
+                          Pydantic input models
 ```
 
-### 4. Restart Claude Desktop
+Get a [Reclaim API key](https://app.reclaim.ai/settings/developer). Configure the client to supply `RECLAIM_API_KEY` to the server through its secret store or process environment. Keep the key out of shared configuration and logs.
 
-## Installation Options
-
-| Method | Command |
-|--------|---------|
-| **uvx** (recommended) | `uvx reclaim-mcp-server` |
-| **pip** | `pip install reclaim-mcp-server` |
-| **Smithery** | `npx -y @smithery/cli install universalamateur/reclaim-mcp-server --client claude` |
-| **Docker** | `docker pull universalamateur/reclaim-mcp-server` |
-| **Source** | `git clone https://gitlab.com/universalamateur1/reclaim-mcp-server.git && cd reclaim-mcp-server && poetry install` |
-
-**Registries:** [PyPI](https://pypi.org/project/reclaim-mcp-server/) · [Smithery](https://smithery.ai/server/universalamateur/reclaim-mcp-server) · [Glama](https://glama.ai/mcp/servers/@universalamateur/reclaim-mcp-server) · [GitHub](https://github.com/universalamateur/reclaim-mcp-server) · [GitLab](https://gitlab.com/universalamateur1/reclaim-mcp-server)
-
-## Tool Profiles
-
-Limit exposed tools via `RECLAIM_TOOL_PROFILE`:
-
-| Profile | Tools | Use Case |
-|---------|-------|----------|
-| `minimal` | 20 | Basic task/habit management |
-| `standard` | 32 | Daily productivity |
-| `full` | 40 | All features (default) |
+For a client that supports `mcpServers`, start with the following configuration. Make sure the client can find `uvx` and passes the key to its subprocess.
 
 ```json
 {
   "mcpServers": {
     "reclaim": {
       "command": "uvx",
-      "args": ["reclaim-mcp-server"],
-      "env": {
-        "RECLAIM_API_KEY": "your_key_here",
-        "RECLAIM_TOOL_PROFILE": "standard"
-      }
+      "args": ["reclaim-mcp-server==0.11.0"],
+      "env": { "RECLAIM_TOOL_PROFILE": "minimal" }
     }
   }
 }
 ```
 
-## Other Configurations
+Restart the client and call `health_check` first. Use `verify_connection` to check the account with Reclaim. Its response includes personal account details. To test a read, ask “What’s next on my calendar?”
 
-<details>
-<summary>Docker</summary>
+### Other ways to run the server
 
-```json
-{
-  "mcpServers": {
-    "reclaim": {
-      "command": "docker",
-      "args": ["run", "-i", "--rm", "-e", "RECLAIM_API_KEY", "universalamateur/reclaim-mcp-server"],
-      "env": { "RECLAIM_API_KEY": "your_key_here" }
-    }
-  }
-}
-```
+- **pip**. Install with `python -m pip install reclaim-mcp-server` and set the client command to `reclaim-mcp-server` with no arguments.
+- **Docker**. With the key already in the environment, run `docker run --rm -i -e RECLAIM_API_KEY -e RECLAIM_TOOL_PROFILE=minimal universalamateur/reclaim-mcp-server:v0.11.0`.
+- **Source**. Run `poetry install` in the checkout, then `poetry run reclaim-mcp-server`. See [Contributing](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/blob/main/CONTRIBUTING.md) for development and tests.
 
-</details>
+## Support
 
-<details>
-<summary>Poetry (from source)</summary>
+If a tool is missing, check the installed version and profile, then restart the client. For a 429 response, wait for the reported retry interval.
 
-```json
-{
-  "mcpServers": {
-    "reclaim": {
-      "command": "/opt/homebrew/bin/poetry",
-      "args": ["--directory", "/path/to/reclaim-mcp-server", "run", "reclaim-mcp-server"],
-      "env": { "RECLAIM_API_KEY": "your_key_here" }
-    }
-  }
-}
-```
+[Browse GitLab work items](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/work_items) or [sign in to report a bug](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/issues/new?issuable_template=Bug). Replace calendar data with synthetic examples. Send sensitive reports through the [private security contact](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/blob/main/SECURITY.md).
 
-**Note**: Use `--directory` flag instead of `cwd` – Claude Desktop doesn't respect `cwd`.
+[MIT license](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/blob/main/LICENSE) · [Falko Sieverding](https://gitlab.com/UniversalAmateur) · [Glama](https://glama.ai/mcp/servers/universalamateur/reclaim-mcp-server)
 
-</details>
-
-<details>
-<summary>Other MCP clients (Cursor, Continue, Zed, etc.)</summary>
-
-Works with any MCP-compatible client. Generic stdio config:
-
-```json
-{
-  "command": "uvx",
-  "args": ["reclaim-mcp-server"],
-  "env": { "RECLAIM_API_KEY": "your_key_here" }
-}
-```
-
-</details>
-
-## Troubleshooting
-
-| Issue | Solution |
-|-------|----------|
-| "Invalid API key" | Verify key at <https://app.reclaim.ai/settings/developer> |
-| Rate limited (429) | Server handles retries automatically; reduce request frequency |
-| Tools not showing | Restart Claude Desktop after config change |
-| Docker ARM64 warning | Use v0.8.1+ for native Apple Silicon support |
-
-## Development
-
-```bash
-poetry install
-poetry run pytest                    # Run tests
-poetry run black src tests           # Format
-poetry run mypy src                  # Type check
-poetry run fastmcp dev src/reclaim_mcp/server.py  # Dev mode
-```
-
-## Links
-
-- [Changelog](CHANGELOG.md)
-- [Tool Reference](docs/TOOLS.md)
-- [Contributing](CONTRIBUTING.md)
-- [Report Issue](https://gitlab.com/universalamateur1/reclaim-mcp-server/-/issues/new)
-
-## License
-
-[MIT](LICENSE) – Falko Sieverding ([@UniversalAmateur](https://gitlab.com/UniversalAmateur))
-
----
-
-<sub>Built with [FastMCP](https://gofastmcp.com) · Not affiliated with [Reclaim.ai](https://reclaim.ai)</sub>
+This project is independent of Reclaim.ai.
