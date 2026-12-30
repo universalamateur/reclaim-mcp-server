@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 from string import Template
 from unittest.mock import Mock
 
@@ -34,6 +35,46 @@ def test_manifest() -> None:
         checks.check_manifest(server, __version__)
 
 
+# Verified against tools/list on the released wheel. Update from the candidate wheel before tagging.
+RELEASE_COUNTS = {"minimal": 22, "standard": 39, "full": 49}
+
+
+def check_release_docs(readme, reference, tag):
+    """Distinguish installed tools from unreleased registrations."""
+    version = __version__
+    counts = RELEASE_COUNTS
+    assert f"| Profile | PyPI {version} | Development |" in readme
+    assert f"--with reclaim-mcp-server=={version} python" in readme
+    assert f'"args": ["reclaim-mcp-server=={version}"]' in readme
+    assert f"OK (v{version})" in readme
+    assert f"universalamateur/reclaim-mcp-server:v{version}`" in readme
+    assert f"[{version} package](https://pypi.org/project/{checks.NAME}/{version}/)" in reference
+    assert f"{counts['minimal']} minimal, {counts['standard']} standard and {counts['full']} full tools" in reference
+    for profile, tools in PROFILES.items():
+        assert f"| `{profile}` | {counts[profile]} | {len(tools)} |" in readme
+    if tag:
+        assert counts == {name: len(tools) for name, tools in PROFILES.items()}, "Unreleased tool counts on tag"
+        assert "unreleased" not in (readme + reference).lower()
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (f"| `full` | {RELEASE_COUNTS['full']} |", "| `full` | 999 |"),
+        (f"--with reclaim-mcp-server=={__version__}", "--with reclaim-mcp-server==0.0.0"),
+        (f'"reclaim-mcp-server=={__version__}"', '"reclaim-mcp-server==0.0.0"'),
+        (f"server:v{__version__}", "server:v0.0.0"),
+        (f"OK (v{__version__})", "OK (v0.0.0)"),
+        (f"PyPI {__version__}", "PyPI 0.0.0"),
+    ],
+)
+def test_stale_release_docs(old, new):
+    readme = (checks.ROOT / "README.md").read_text()
+    reference = (checks.ROOT / "docs/TOOLS.md").read_text()
+    with pytest.raises(AssertionError):
+        check_release_docs(readme.replace(old, new), reference, None)
+
+
 @pytest.mark.asyncio
 async def test_documented_tools() -> None:
     reference = (checks.ROOT / "docs/TOOLS.md").read_text()
@@ -45,7 +86,7 @@ async def test_documented_tools() -> None:
         assert profile == next(p for p, tools in PROFILES.items() if name in tools), name
     for profile, tools in PROFILES.items():
         assert f"| `{profile}` | {len(tools)} |" in reference
-        assert re.search(rf"^\| `{profile}` \| \d+ \| {len(tools)} \|", readme, re.M)
+    check_release_docs(readme, reference, os.getenv("CI_COMMIT_TAG"))
     assert set(await mcp.get_tools()) == PROFILES[os.getenv("RECLAIM_TOOL_PROFILE", "full").lower()]
 
 
@@ -73,6 +114,31 @@ def test_release_jobs() -> None:
         assert pipeline[job]["rules"] == [{"if": "$CI_COMMIT_TAG"}]
     assert pipeline["build-package"]["artifacts"]["reports"]["dotenv"] == "version.env"
     assert "PACKAGE_VERSION" not in pipeline["create-release"].get("variables", {})
+    assert pipeline["release-preflight"]["needs"] == ["build-package", "quality"]
+    for job in ("build-docker", "publish-gitlab-package", "publish-pypi", "publish-dockerhub", "publish-testpypi"):
+        assert "release-preflight" in pipeline[job]["needs"]
+        assert pipeline[job]["retry"] == 0
+    for job, target in (("publish-gitlab-package", "gitlab"), ("publish-pypi", "pypi"), ("create-release", "generic")):
+        commands = "\n".join(pipeline[job].get("before_script", []) + pipeline[job]["script"])
+        assert f"scripts/plan_upload.py {target}" in commands
+        assert "$files" in commands and "dist/*" not in commands
+        assert pipeline[job]["retry"] == 0
+
+
+def test_version_handoff(tmp_path):
+    """Run the actual export and downstream guard with no registry or credentials."""
+    pipeline = yaml.safe_load((checks.ROOT / ".gitlab-ci.yml").read_text())
+    (tmp_path / "pyproject.toml").write_bytes((checks.ROOT / "pyproject.toml").read_bytes())
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path)}
+    export = pipeline["build-package"]["script"][-3:]
+    subprocess.run(["sh", "-ec", "\n".join(export)], cwd=tmp_path, env=env, check=True)
+    receipt = (tmp_path / "version.env").read_text()
+    assert receipt == f"PACKAGE_VERSION={__version__}\n"
+    guard = "\n".join(pipeline["release-preflight"]["script"])
+    for value in (None, "", "0.0.0", __version__):
+        variables = env if value is None else dict(env, PACKAGE_VERSION=value)
+        result = subprocess.run(["sh", "-ec", guard], cwd=tmp_path, env=variables)
+        assert (result.returncode == 0) == (value == __version__)
 
 
 def test_published_downloads(tmp_path, monkeypatch) -> None:

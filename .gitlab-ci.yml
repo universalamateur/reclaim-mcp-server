@@ -122,7 +122,9 @@ build-package:
     - poetry build --clean
     - poetry run python scripts/check_release.py
     - poetry run python scripts/check_release.py --links
-    - echo "PACKAGE_VERSION=$(poetry version -s)" > version.env
+    - version=$(poetry version -s)
+    - test -n "$version"
+    - echo "PACKAGE_VERSION=$version" > version.env
   artifacts:
     reports:
       dotenv: version.env
@@ -130,13 +132,31 @@ build-package:
       - dist/
     expire_in: 1 week
 
+# Exercise the real dotenv handoff on MRs too, before any job can publish.
+release-preflight:
+  stage: build
+  needs: [build-package, quality]
+  extends: .standard-rules
+  script:
+    - test -n "$PACKAGE_VERSION"
+    - test "$PACKAGE_VERSION" = "$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        test "v$PACKAGE_VERSION" = "$CI_COMMIT_TAG"
+        for target in pypi gitlab generic; do
+          python scripts/plan_upload.py "$target"
+        done
+      fi
+
 # Build and push multi-platform Docker image to GitLab Container Registry (only on tags)
 build-docker:
+  retry: 0
+  interruptible: false
   stage: build
   image: docker:27
   services:
     - docker:27-dind
-  needs: [build-package, quality]
+  needs: [build-package, release-preflight]
   rules:
     - if: $CI_COMMIT_TAG
   variables:
@@ -179,23 +199,29 @@ container-scan:
 
 # Publish to GitLab Package Registry
 publish-gitlab-package:
+  retry: 0
+  interruptible: false
   stage: publish
   image: python:3.12
-  needs: [build-package, quality]
+  needs: [build-package, release-preflight]
   variables:
     TWINE_USERNAME: gitlab-ci-token
     TWINE_PASSWORD: $CI_JOB_TOKEN
   script:
+    - files=$(python scripts/plan_upload.py gitlab)
+    - if [ -z "$files" ]; then echo "Both distributions already match"; exit 0; fi
     - pip install twine
-    - python -m twine upload --repository-url ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/pypi dist/*
+    - python -m twine upload --repository-url ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/pypi $files
   rules:
     - if: $CI_COMMIT_TAG
 
 # Publish to TestPyPI (MR validation only)
 publish-testpypi:
+  retry: 0
+  interruptible: false
   stage: publish
   image: python:3.12
-  needs: [build-package, quality]
+  needs: [build-package, release-preflight]
   id_tokens:
     PYPI_ID_TOKEN:
       aud: testpypi
@@ -223,13 +249,17 @@ publish-testpypi:
 
 # Publish to Production PyPI
 publish-pypi:
+  retry: 0
+  interruptible: false
   stage: publish
   image: python:3.12
-  needs: [build-package, quality]
+  needs: [build-package, release-preflight]
   id_tokens:
     PYPI_ID_TOKEN:
       aud: pypi
   script:
+    - files=$(python scripts/plan_upload.py pypi)
+    - if [ -z "$files" ]; then echo "Both distributions already match"; exit 0; fi
     - pip install twine
     - |
       echo "Exchanging OIDC token for PyPI..."
@@ -241,7 +271,7 @@ publish-pypi:
         echo "Token exchange failed"
         exit 1
       fi
-    - twine upload --non-interactive -u __token__ -p "${PYPI_TOKEN}" dist/*
+    - twine upload --non-interactive -u __token__ -p "${PYPI_TOKEN}" $files
   environment:
     name: release
     url: https://pypi.org/project/reclaim-mcp-server/
@@ -256,11 +286,13 @@ publish-pypi:
 
 # Publish multi-platform image to DockerHub
 publish-dockerhub:
+  retry: 0
+  interruptible: false
   stage: publish
   image: docker:27
   services:
     - docker:27-dind
-  needs: [quality, build-package]
+  needs: [build-package, release-preflight]
   variables:
     PLATFORMS: "linux/amd64,linux/arm64"
     # Disable TLS for buildx docker-container driver compatibility
@@ -312,6 +344,8 @@ verify-docker-pull:
 # Create GitLab Release with links to all registries
 # Uses native release: keyword (works with CI_JOB_TOKEN, no PAT needed)
 create-release:
+  retry: 0
+  interruptible: false
   stage: release
   image: registry.gitlab.com/gitlab-org/cli:latest
   needs:
@@ -325,9 +359,10 @@ create-release:
   before_script:
     # Upload artifacts to Generic Package Registry for permanent URLs
     - test "v$PACKAGE_VERSION" = "$CI_COMMIT_TAG"
-    - apk add --no-cache curl
+    - apk add --no-cache curl python3
+    - files=$(python3 scripts/plan_upload.py generic)
     - |
-      for file in dist/*; do
+      for file in $files; do
         echo "Uploading $(basename $file) to Generic Package Registry..."
         curl --fail --show-error --silent --header "JOB-TOKEN: $CI_JOB_TOKEN" \
              --upload-file "$file" \

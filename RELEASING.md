@@ -34,13 +34,13 @@ The default check reads local files. It compares both Python version declaration
 ## Prepare a new Python release
 
 1. Choose a new version. Update both version fields in `pyproject.toml`, `src/reclaim_mcp/__init__.py`, the assertion in `tests/test_server.py` and both versions in `server.json`. Run `poetry lock` and review the diff.
-2. Update the changelog, README examples, profile counts and tool reference. Move only the features being released out of Unreleased. Confirm the PyPI links use absolute URLs.
+2. Run `tools/list` against the candidate wheel for each profile. Update `RELEASE_COUNTS` in `tests/test_release.py`, the changelog, README examples, profile counts and tool reference. The tag checks reject differences between the documented release and the source profiles. Move only the features being released out of Unreleased. Confirm the PyPI links use absolute URLs.
 3. Review the build on GitLab. Check that the release tag would match the package version and that the version is unused on PyPI. TestPyPI is optional and its version can differ from production.
 4. Obtain explicit release approval before creating a tag. **Pushing a release tag starts production publication automatically.** Use a protected `vX.Y.Z` tag at the reviewed commit. Preserve existing tags and distributions.
 
 ## Verify the tag pipeline
 
-The build exports `PACKAGE_VERSION` from Poetry for the release job. The pipeline publishes Python distributions and container images. It checks the Python version inside both tagged images, then creates the GitLab release with versioned asset links.
+The build exports `PACKAGE_VERSION` from Poetry. A separate job checks the value GitLab passes to downstream jobs on every merge request. On tags it also checks the tag and all three production package inventories before Python or Docker publication. The pipeline publishes Python distributions and container images. It checks the Python version inside both tagged images, then creates the GitLab release with versioned asset links.
 
 The final job runs the command below with the original build artifacts. A rebuild may have different archive timestamps.
 
@@ -49,6 +49,12 @@ poetry run python scripts/check_release.py --published
 ```
 
 It verifies the versioned PyPI link, both GitLab release URLs and the downloaded bytes against the original distributions and PyPI hashes. If this fails, inspect the existing uploads before retrying. Repair broken links in place. Never replace a published package or move a tag.
+
+## Resume a partial upload
+
+Production uploads have no automatic retries. Keep the original pipeline and build artifacts. Check which job failed and whether the registry has finished processing the files. Retry only the failed upload job with the original artifacts. It checks the registry again, skips identical filenames with matching SHA-256 digests and sends only missing files. An unexpected file, hash conflict or failed lookup stops the job. Inspect the cause before retrying. Never rebuild a missing artifact for the same version.
+
+This recovery covers PyPI, GitLab Python packages and GitLab generic downloads. Check Docker tags and any existing GitLab release separately before retrying those jobs. A failed release creation can leave a release record behind.
 
 ## Publish the MCP listing separately
 
